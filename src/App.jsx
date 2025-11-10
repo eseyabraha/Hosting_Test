@@ -1,265 +1,273 @@
-import { useMemo, useState } from "react";
-
-/* Simple inline icons (no external packages) */
-const IconGauge = (p) => (
-  <svg viewBox="0 0 24 24" width="20" height="20" {...p}>
-    <path fill="currentColor" d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7V3z" />
-    <path fill="currentColor" d="M13 13.5 17 8l2 2-4.5 3.5z" />
-  </svg>
-);
-const IconDrop = (p) => (
-  <svg viewBox="0 0 24 24" width="20" height="20" {...p}>
-    <path
-      fill="currentColor"
-      d="M12 2s5 6 5 10a5 5 0 1 1-10 0c0-4 5-10 5-10z"
-    />
-  </svg>
-);
-const IconWind = (p) => (
-  <svg viewBox="0 0 24 24" width="20" height="20" {...p}>
-    <path
-      fill="currentColor"
-      d="M3 8h11a2 2 0 1 0-2-2h-2a4 4 0 1 1 4 4H3zm0 8h14a2 2 0 1 0-2-2h-2a4 4 0 1 1 4 4H3z"
-    />
-  </svg>
-);
-const IconAlert = (p) => (
-  <svg viewBox="0 0 24 24" width="20" height="20" {...p}>
-    <path
-      fill="currentColor"
-      d="M1 21h22L12 2 1 21zm12-3h-2v2h2v-2zm0-8h-2v6h2V10z"
-    />
-  </svg>
-);
-
-const FIELDS = [
-  { id: "field-a", name: "Field A - Stadium" },
-  { id: "field-b", name: "Field B - Practice East" },
-  { id: "field-c", name: "Field C - Track" },
-];
-
-const METRICS = [
-  { key: "temp", label: "Temp", icon: IconGauge, value: "91.4", unit: "°F" },
-  { key: "hum", label: "Humidity", icon: IconDrop, value: "61", unit: "%" },
-  { key: "wind", label: "Wind", icon: IconWind, value: "3", unit: "mph" },
-  {
-    key: "hi",
-    label: "Heat Index",
-    icon: IconGauge,
-    value: "103.8",
-    unit: "°F",
-  },
-];
+import React, { useState, useEffect } from "react";
+import { supabase } from "./supabase";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 
 export default function App() {
-  const [activeField, setActiveField] = useState(FIELDS[0].id);
+  const [darkMode, setDarkMode] = useState(true); //  default dark
+  //const toggleTheme = () => setDarkMode(!darkMode);
+  const [activeField, setActiveField] = useState("field-1");
+  const [readings, setReadings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  
+  const latest = readings.length > 0 ? readings[0] : null;
 
-  const series = useMemo(() => {
-    const base = 88;
-    return Array.from({ length: 15 }, (_, i) => ({
-      t: i,
-      green: base + Math.sin(i / 3) * 2 + 1,
-      orange: base + Math.sin(i / 2.3) * 3 + (i % 4 === 0 ? 4 : 0),
-    }));
+  const fetchData = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("readings")
+      .select("*")
+      .order("ts", { ascending: false });
+
+    if (!error) {
+      setReadings(data || []);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchData();
   }, []);
 
+  const fields = ["field-1", "field-2", "field-3"];
+  const fieldData = readings.filter((r) => r.device === activeField);
+
+//   const latestByField = {
+//   "field-1": readings.filter((r) => r.device === "field-1")[0],
+//   "field-2": readings.filter((r) => r.device === "field-2")[0],
+//   "field-3": readings.filter((r) => r.device === "field-3")[0],
+// };
+
+  
+  const toggleTheme = () => setDarkMode(!darkMode);
+
+  const modeClass = darkMode
+    ? "bg-slate-900 text-slate-100"
+    : "bg-slate-100 text-slate-800";
+
+function getBannerStatus(heatIndex) {
+  if (heatIndex === undefined || heatIndex === null) {
+    return { label: "No Data", color: "bg-slate-300 text-slate-700" };
+  }
+
+  if (heatIndex >= 90 && heatIndex <= 103) {
+    return { label: " Extreme Caution", color: "bg-red-200 text-red-900 border-red-400" };
+  } else if (heatIndex >= 80 && heatIndex < 90) {
+    return { label: " Caution (Hot)", color: "bg-yellow-200 text-yellow-900 border-yellow-400" };
+  } else if (heatIndex >= 40 && heatIndex <= 45) {
+    return { label: " Caution (Cold)", color: "bg-blue-200 text-blue-900 border-blue-400" };
+  } else if (heatIndex >= 10 && heatIndex <= 19) {
+    return { label: " Extreme Cold Caution", color: "bg-cyan-100 text-cyan-800 border-cyan-400" };
+  } else {
+    return { label: "Normal Conditions", color: "bg-green-200 text-green-900 border-green-400" };
+  }
+}
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col">
       {/* Header */}
-      <header className="mx-auto max-w-6xl px-4 py-5 flex items-center justify-between">
+      <header
+        className={`flex items-center justify-between px-8 py-4 border-b ${
+          darkMode
+            ? "border-slate-700 bg-slate-800/80 text-slate-100"
+            : "border-slate-200 bg-white/80 text-slate-800"
+        } backdrop-blur-md shadow-sm`}
+      >
         <h1 className="text-xl font-semibold tracking-tight flex items-center gap-2">
-          <span className="inline-grid place-items-center h-8 w-8 rounded-xl bg-cyan-100 text-cyan-700">
-            <span className="h-2 w-2 rounded-full bg-cyan-700" />
-          </span>
-          Heatin-Up – Simple Dashboard
+          <span
+            className={`inline-block h-3 w-3 rounded-full ${
+              darkMode ? "bg-cyan-400" : "bg-cyan-600"
+            }`}
+          ></span>
+          Heat-in-Up Dashboard
         </h1>
-        <button
-          onClick={() => window.location.reload()}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-white shadow-sm"
-          aria-label="Refresh"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="16"
-            height="16"
-            className="text-slate-700"
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={toggleTheme}
+            className={`px-3 py-2 text-sm rounded-lg border shadow-sm ${
+              darkMode
+                ? "bg-slate-700 border-slate-600 hover:bg-slate-600"
+                : "bg-slate-100 border-slate-300 hover:bg-slate-200"
+            }`}
           >
-            <path
-              fill="currentColor"
-              d="M17 1v6h-2V5.08A7 7 0 1 0 19 12h2a9 9 0 1 1-3.38-7H17z"
-            />
-          </svg>
-          Refresh
-        </button>
+            {darkMode ? "Light" : "Dark"}
+          </button>
+
+          <button
+            onClick={fetchData}
+            className={`px-3 py-2 text-sm rounded-lg shadow-sm ${
+              darkMode
+                ? "bg-cyan-600 hover:bg-cyan-500 text-white"
+                : "bg-cyan-500 hover:bg-cyan-400 text-white"
+            }`}
+          >
+             Refresh
+          </button>
+        </div>
       </header>
 
-      {/* Alert strip */}
-      <div className="w-full bg-rose-100/70 border-y border-rose-200">
-        <div className="mx-auto max-w-6xl px-4 py-3 text-sm">
-          <span className="inline-block bg-rose-200 text-rose-900 px-3 py-1 rounded-full font-medium mr-3">
-            Extreme Caution
-          </span>
-          <span className="text-slate-800/90">
-            Campus Avg Heat Index: <span className="font-semibold">93.4°F</span>
-            <span className="mx-2">·</span> Temp 88.1°F
-            <span className="mx-2">·</span> Hum 52.1%
-            <span className="mx-2">·</span> Wind 11 mph
-          </span>
-        </div>
-      </div>
+{/* Show loading message first */}
+{loading && (
+  <div className="text-center text-slate-500 py-3">Loading data...</div>
+)}
 
-      {/* Guidance */}
-      <section className="mx-auto max-w-6xl px-4 py-4">
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4">
-          <div className="flex items-start gap-3">
-            <IconAlert className="text-rose-600 mt-0.5" />
-            <div>
-              <h2 className="font-semibold text-slate-900">
-                Extreme Caution – Practical Guidance
-              </h2>
-              <ul className="mt-2 list-disc pl-5 text-slate-600">
-                <li>Hydrate frequently; schedule work/rest cycles.</li>
-                <li>Shorten or move activities indoors/shade.</li>
-                <li>Monitor at-risk athletes; watch for heat illness.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Tabs */}
-      <nav className="mx-auto max-w-6xl px-4">
-        <div className="flex gap-3">
-          {FIELDS.map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setActiveField(f.id)}
-              className={
-                "rounded-xl px-4 py-2 text-sm border " +
-                (activeField === f.id
-                  ? "bg-cyan-700 text-white border-cyan-700"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50")
-              }
-            >
-              {f.name}
-            </button>
-          ))}
-        </div>
-      </nav>
-
-      {/* Metric cards */}
-      <section className="mx-auto max-w-6xl px-4 mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {METRICS.map((m) => (
-          <div
-            key={m.key}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+{/* Show banner only when data exists */}
+{!loading && latest && (
+  <div className={`border-y py-3 ${getBannerStatus(latest.hi_f).color}`}>
+    <div className="mx-auto max-w-6xl px-4 text-center font-semibold">
+      {getBannerStatus(latest.hi_f).label} — Heat Index: {latest.hi_f?.toFixed(1)}°F
+    </div>
+  </div>
+)}
+     
+      
+  {/* Field Tabs */}
+      <nav className="flex justify-center gap-3 mt-6">
+        {fields.map((f) => (
+          <button
+            key={f}
+            onClick={() => setActiveField(f)}
+            className={`px-4 py-2 rounded-xl text-sm font-medium border ${
+              activeField === f
+                ? "bg-cyan-600 border-cyan-500 text-white"
+                : "bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700"
+            }`}
           >
-            <div className="flex items-center gap-3 text-slate-600">
-              <m.icon />
-              <span className="text-sm">{m.label}</span>
-            </div>
-            <div className="mt-2 text-2xl font-semibold tracking-tight">
-              {m.value} <span className="text-base align-top">{m.unit}</span>
-            </div>
-          </div>
+            {f.replace("-", " ").toUpperCase()}
+          </button>
         ))}
-      </section>
-
-      {/* Chart */}
-      <section className="mx-auto max-w-6xl px-4 mt-6 pb-8">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="text-sm text-slate-600 mb-2">
-            <span className="font-medium">
-              {FIELDS.find((f) => f.id === activeField)?.name}
-            </span>{" "}
-            · Last 2 hours
-          </div>
-          <MiniChart series={series} />
+       </nav>
+      
+      {/* // //matric Cards  */}
+      <main className="flex-1 flex flex-col items-center mt-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl w-full px-8">
+         
+          <MetricCard label="Temp" value={fieldData[0]?.t_c}  unit="°C" />
+          <MetricCard label="Temp (F)" value={fieldData[0]?.t_f} unit="°F" />
+          <MetricCard label="Humidity" value={fieldData[0]?.rh} unit="%" />
+          <MetricCard label="Pressure" value={fieldData[0]?.p_hpa} unit="hPa" />
+          <MetricCard label="Heat Index" value={fieldData[0]?.hi_f} unit="°F" />
+          <MetricCard label="Wind Speed" value={fieldData[0]?.wind_mps} unit="m/s" />
+          <MetricCard label="Wind Dir" value={fieldData[0]?.wind_dir_deg} unit="°" />
+          <MetricCard label="Rainfall" value={fieldData[0]?.rain_mm} unit="mm" />
         </div>
-      </section>
 
-      <footer className="mx-auto max-w-6xl px-4 pb-10 text-xs text-slate-500">
-        © 2025 Heatin-Up · Demo UI.
+        {/* Chart */}
+        <div className="max-w-6xl w-full px-8 mt-8">
+          <div className="bg-slate-800 border border-slate-700 rounded-2xl p-4 shadow-inner">
+            <h2 className="text-slate-300 text-sm mb-2 font-semibold">
+              {activeField.replace("-", " ").toUpperCase()} · Last 2 Hours
+            </h2>
+            {fieldData.length > 0 ? (
+  <>
+    <ResponsiveContainer width="100%" height={250}>
+      <AreaChart data={fieldData}>
+        <defs>
+          <linearGradient id="colorHi" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.8} />
+            <stop offset="95%" stopColor="#0f172a" stopOpacity={0.05} />
+          </linearGradient>
+        </defs>
+        <XAxis
+          dataKey="ts"
+          tickFormatter={(t) =>
+            new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          }
+          stroke="#94a3b8"
+          tick={{ fontSize: 10 }}
+        />
+        <YAxis stroke="#94a3b8" tick={{ fontSize: 10 }} />
+        <Tooltip
+          contentStyle={{
+            background: "#1e293b",
+            border: "1px solid #475569",
+            borderRadius: "8px",
+            color: "white",
+          }}
+          labelFormatter={(t) => new Date(t).toLocaleTimeString()}
+        />
+        <Area
+          type="monotone"
+          dataKey="hi_f"
+          stroke="#d49606ff"
+          fillOpacity={1}
+          fill="url(#colorHi)"
+        />
+      </AreaChart>
+    </ResponsiveContainer>
+
+    {/* Table that showing all data */}
+    <div className="mt-6 bg-slate-800 border border-slate-700 rounded-2xl p-4 overflow-x-auto shadow-inner">
+      <h3 className="text-slate-300 text-sm font-medium mb-3">
+        Detailed Readings ({activeField.toUpperCase()})
+      </h3>
+      <table className="w-full text-sm text-slate-400">
+        <thead>
+          <tr className="text-slate-300 border-b border-slate-700">
+            <th className="text-left py-2 px-2">Timestamp</th>
+            <th className="text-left py-2 px-2">Temp (°C)</th>
+            <th className="text-left py-2 px-2">Temp (°F)</th>
+            <th className="text-left py-2 px-2">Humidity</th>
+            <th className="text-left py-2 px-2">Pressure</th>
+            <th className="text-left py-2 px-2">Heat Index</th>
+            <th className="text-left py-2 px-2">Wind</th>
+            <th className="text-left py-2 px-2">Dir</th>
+            <th className="text-left py-2 px-2">Rain</th>
+            <th className="text-left py-2 px-2">Zone</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fieldData.map((r) => (
+            <tr key={r.id} className="border-b border-slate-800 hover:bg-slate-700/30">
+              <td className="py-1 px-2">{new Date(r.ts).toLocaleTimeString()}</td>
+              <td className="py-1 px-2">{r.t_c ?? "--"}</td>
+              <td className="py-1 px-2">{r.t_f ?? "--"}</td>
+              <td className="py-1 px-2">{r.rh ?? "--"}</td>
+              <td className="py-1 px-2">{r.p_hpa ?? "--"}</td>
+              <td className="py-1 px-2">{r.hi_f ?? "--"}</td>
+              <td className="py-1 px-2">{r.wind_mps ?? "--"}</td>
+              <td className="py-1 px-2">{r.wind_dir_deg ?? "--"}</td>
+              <td className="py-1 px-2">{r.rain_mm ?? "--"}</td>
+              <td className="py-1 px-2">{r.zone ?? "--"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </>
+) : (
+  <div className="text-slate-500 text-center py-10 italic">
+    No data available.
+  </div>
+)}
+
+          </div>
+        </div>
+      </main>
+
+      <footer className="text-xs text-slate-500 text-center py-6 border-t border-slate-700 mt-10">
+        © 2025 Heat-in-Up -UI.
       </footer>
     </div>
   );
 }
 
-function MiniChart({ series }) {
-  const w = 930,
-    h = 280,
-    pad = 40;
-  const minY = 70,
-    maxY = 120;
-  const x = (i) => pad + (i * (w - pad * 2)) / (series.length - 1);
-  const y = (v) =>
-    pad + (h - pad * 2) - ((v - minY) / (maxY - minY)) * (h - pad * 2);
-
-  const line = series
-    .map((p, i) => `${i === 0 ? "M" : "L"} ${x(i)} ${y(p.orange)}`)
-    .join(" ");
-  const areaTop = series
-    .map((p, i) => `${i === 0 ? "M" : "L"} ${x(i)} ${y(p.green)}`)
-    .join(" ");
-  const area = `${areaTop} L ${x(series.length - 1)} ${y(minY)} L ${x(0)} ${y(
-    minY
-  )} Z`;
-
-  const gridX = Array.from(
-    { length: 6 },
-    (_, i) => pad + (i * (w - pad * 2)) / 5
-  );
-  const gridY = [minY, 90, 120].map((v) => y(v));
-
+// Metric card component
+function MetricCard({ label, value, unit }) {
+  const display = value !== undefined && value !== null ? value : "No data";
   return (
-    <div className="overflow-x-auto">
-      <svg width={w} height={h} className="min-w-[720px]">
-        <rect
-          x="1"
-          y="1"
-          width={w - 2}
-          height={h - 2}
-          rx="14"
-          className="fill-slate-50"
-        />
-        {gridX.map((gx, i) => (
-          <line
-            key={`gx${i}`}
-            x1={gx}
-            y1={pad}
-            x2={gx}
-            y2={h - pad}
-            className="stroke-slate-300/60"
-            strokeDasharray="4 6"
-          />
-        ))}
-        {gridY.map((gy, i) => (
-          <line
-            key={`gy${i}`}
-            x1={pad}
-            y1={gy}
-            x2={w - pad}
-            y2={gy}
-            className="stroke-slate-300/60"
-            strokeDasharray="4 6"
-          />
-        ))}
-        <path d={area} className="fill-green-300/40" />
-        <path
-          d={line}
-          className="stroke-orange-400"
-          strokeWidth="3"
-          fill="none"
-        />
-        <rect
-          x={pad}
-          y={pad}
-          width={w - pad * 2}
-          height={h - pad * 2}
-          className="stroke-slate-400/60 fill-none"
-          strokeDasharray="4 6"
-        />
-      </svg>
+    <div className="bg-slate-800 border border-slate-700 rounded-2xl p-5 text-center shadow-sm hover:shadow-md transition">
+      <div className="text-slate-400 text-sm mb-1 font-medium">{label}</div>
+      <div className="text-2xl font-semibold text-white">
+        {display} {display !== "No data" && <span className="text-slate-400 text-base">{unit}</span>}
+      </div>
     </div>
   );
 }

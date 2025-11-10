@@ -7,30 +7,41 @@ Built with **React + Vite + Tailwind CSS**, it emphasizes clarity, accessibility
 
 ## Features
 
-- **Field-Specific Monitoring:** Compare temperature, humidity, wind, and heat index across multiple fields.  
-- **Dynamic Alerts:** Displays “Extreme Caution” advisories with practical, actionable guidance.  
-- **Interactive Visualization:** SVG-based chart showing short-term (2-hour) heat trends.  
-- **Lightweight Deployment:** Runs fully client-side with no external APIs or databases.  
+- **Field-Specific Monitoring:** Compare temperature, humidity, wind, and heat index across multiple fields.
+- **Dynamic Alerts:** Displays “Extreme Caution” advisories with practical, actionable guidance.
+- **Interactive Visualization:** SVG-based chart showing short-term (2-hour) heat trends.
+- **Lightweight Deployment:** Runs fully client-side with no external APIs or databases.
 - **Modern UI:** Clean and responsive layout built using Tailwind v4 and React components.
+- **Data Table:** Shows timestamped readings for analysis and comparison.
+- **Auto-Refresh /Manual Refresh:** Retrieve the latest readings instantly.
 
 ---
 
 ## Tech Stack
 
-- **Frontend:** React + Vite  
-- **Styling:** Tailwind CSS (v4)  
-- **Icons and Visualization:** Inline SVG + custom chart components  
-- **Deployment Options:** Local development or static build (`vite build`)
+- **Frontend:** React + Vite
+- **Styling:** Tailwind CSS (v4)
+- **Icons and Visualization:** Inline SVG + custom chart components
+- **Database & API:** Supabase (PostgreSQL)
+- **Hosting Options:** GitHub
 
 ---
 
 ## Getting Started
 
 ### Prerequisites
+
 - Node.js v20.19+ or v22+
 - npm v9+
 
+## Deployment / Hosting
+
+### Hosting Test Note
+
+After successfully connecting the dashboard to the database, this branch (`host_test`) is created to test GitHub pages hosting and verify deployment functionality.
+
 ### Installation
+
 ```bash
 # Clone the repository
 git clone https://github.com/alicesquivel/heatin-up-dashboard.git
@@ -41,3 +52,5 @@ npm install
 
 # Start local development
 npm run dev
+
+```
