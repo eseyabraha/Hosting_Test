@@ -43,8 +43,12 @@ After successfully connecting the dashboard to the database, this branch (`host_
 ### Installation
 
 ```bash
+# Original repository
+https://github.com/alicesquivel/heatin-up-dashboard.git
+
+
 # Clone the repository
-git clone https://github.com/alicesquivel/heatin-up-dashboard.git
+git clone https://github.com/eseyabraha/Heatin-up-Weather-.git
 cd heatin-up-dashboard
 
 # Install dependencies
