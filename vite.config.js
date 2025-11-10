@@ -3,5 +3,5 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  base: '/Hosting_Test/', // use your repo name here
+  base: '/heatin-up-dashboard/', // use your repo name here
 });
